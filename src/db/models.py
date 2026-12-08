@@ -126,3 +126,10 @@ class User(Base):
     role = Column(Enum(UserRole), nullable=False, default=UserRole.INSTRUCTOR)
     is_active = Column(Boolean, default=True, nullable=False)
     created_at = Column(DateTime, default=_utcnow)
+    # The instructor this login acts as. Null for admins with no teaching
+    # record and for users an admin has not linked yet.
+    instructor_id = Column(
+        Integer, ForeignKey("instructors.id", ondelete="SET NULL"), nullable=True, unique=True
+    )
+
+    instructor = relationship("Instructor")

@@ -3,17 +3,20 @@ Auth router — register, login (token), current user.
 """
 from __future__ import annotations
 
+from typing import Optional
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel, EmailStr
 from sqlalchemy.orm import Session
 
 from src.db.config import get_db
-from src.db.models import User, UserRole
+from src.db.models import Instructor, User, UserRole
 from ..auth import (
     create_access_token,
     get_current_user,
     hash_password,
+    require_admin,
     verify_password,
 )
 
@@ -39,8 +42,13 @@ class UserResponse(BaseModel):
     email: str
     role: UserRole
     is_active: bool
+    instructor_id: Optional[int] = None
 
     model_config = {"from_attributes": True}
+
+
+class UserLinkRequest(BaseModel):
+    instructor_id: Optional[int]
 
 
 # ── Endpoints ─────────────────────────────────────────────────────────────────
@@ -81,3 +89,29 @@ def login(
 @router.get("/me", response_model=UserResponse)
 def me(current_user: User = Depends(get_current_user)):
     return current_user
+
+
+@router.patch("/users/{user_id}/instructor", response_model=UserResponse)
+def link_user_instructor(
+    user_id: int,
+    payload: UserLinkRequest,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin),
+):
+    """Admin only: set (or clear, with null) the instructor a login acts as.
+    Registration never links automatically because emails are not verified."""
+    user = db.get(User, user_id)
+    if user is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    if payload.instructor_id is not None:
+        if db.get(Instructor, payload.instructor_id) is None:
+            raise HTTPException(status_code=404, detail="Instructor not found")
+        taken = db.query(User).filter(
+            User.instructor_id == payload.instructor_id, User.id != user_id
+        ).first()
+        if taken:
+            raise HTTPException(status_code=409, detail="Instructor already linked to another user")
+    user.instructor_id = payload.instructor_id
+    db.commit()
+    db.refresh(user)
+    return user
