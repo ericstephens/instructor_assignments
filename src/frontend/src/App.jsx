@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import InstructorDashboard from './pages/InstructorDashboard.jsx'
 import AdminDashboard from './pages/AdminDashboard.jsx'
+import ThemeToggle from './components/ThemeToggle.jsx'
 
 const TABS = [
   { id: 'instructor', label: 'Instructor View' },
@@ -12,7 +13,10 @@ export default function App() {
 
   return (
     <div className="container">
-      <h1>Instructor Reservation System</h1>
+      <header className="app-header">
+        <h1>Instructor Reservation System</h1>
+        <ThemeToggle />
+      </header>
       <div className="tabs">
         {TABS.map(t => (
           <button

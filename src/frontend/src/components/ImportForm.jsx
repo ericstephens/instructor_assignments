@@ -34,7 +34,7 @@ export default function ImportForm({ onSuccess }) {
   return (
     <div className="card">
       <h3>Import Event Catalog</h3>
-      <p style={{ fontSize: '0.82rem', color: '#6b7280', marginBottom: '0.75rem' }}>
+      <p style={{ fontSize: '0.82rem', color: 'var(--text-subtle)', marginBottom: '0.75rem' }}>
         CSV must include: title, description, duration, min_primary_instructors,
         min_secondary_instructors, max_students, location, catalog_status
       </p>

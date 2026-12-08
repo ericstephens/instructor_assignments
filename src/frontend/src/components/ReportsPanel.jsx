@@ -41,7 +41,7 @@ function InstructorHistoryReport() {
         </button>
       </div>
       {rows && (rows.length === 0
-        ? <p style={{ color: '#6b7280', fontSize: '0.9rem' }}>No allocations found.</p>
+        ? <p style={{ color: 'var(--text-subtle)', fontSize: '0.9rem' }}>No allocations found.</p>
         : (
           <table>
             <thead>
@@ -100,7 +100,7 @@ function ClassScheduleReport() {
         </button>
       </div>
       {rows && (rows.length === 0
-        ? <p style={{ color: '#6b7280', fontSize: '0.9rem' }}>No events found.</p>
+        ? <p style={{ color: 'var(--text-subtle)', fontSize: '0.9rem' }}>No events found.</p>
         : (
           <table>
             <thead>

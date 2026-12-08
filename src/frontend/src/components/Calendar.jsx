@@ -77,7 +77,7 @@ export default function Calendar({ instructorId, adminMode = false, onCancelled 
         height="auto"
       />
       {selected && (
-        <div style={{ marginTop: '1rem', padding: '0.75rem', background: '#f0f4ff', borderRadius: 6 }}>
+        <div className="info-panel">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <strong>
               Event Date #{selected.eventDateId}
@@ -85,7 +85,7 @@ export default function Calendar({ instructorId, adminMode = false, onCancelled 
                 <span className="badge badge-warn" style={{ marginLeft: '0.5rem' }}>CANCELLED</span>
               )}
             </strong>
-            <button style={{ fontSize: '0.8rem', cursor: 'pointer', border: 'none', background: 'none' }} onClick={() => setSelected(null)}>✕</button>
+            <button className="icon-btn" aria-label="Close" onClick={() => setSelected(null)}>✕</button>
           </div>
           {!selected.isCancelled && (
             <div style={{ marginTop: '0.5rem' }}>

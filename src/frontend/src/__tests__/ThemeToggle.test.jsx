@@ -1,0 +1,43 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import ThemeToggle from '../components/ThemeToggle.jsx'
+
+// Recent Node versions expose an undefined global localStorage that shadows jsdom's.
+function memoryStorage() {
+  const store = new Map()
+  return {
+    getItem: k => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: k => store.delete(k),
+    clear: () => store.clear(),
+  }
+}
+
+describe('ThemeToggle', () => {
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', memoryStorage())
+    document.documentElement.removeAttribute('data-theme')
+  })
+
+  it('defaults to light and toggles to dark, persisting the choice', async () => {
+    render(<ThemeToggle />)
+    const toggle = screen.getByRole('switch', { name: /dark mode/i })
+
+    expect(toggle).toHaveAttribute('aria-checked', 'false')
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light')
+
+    await userEvent.click(toggle)
+
+    expect(toggle).toHaveAttribute('aria-checked', 'true')
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
+    expect(localStorage.getItem('theme')).toBe('dark')
+  })
+
+  it('restores a saved theme', () => {
+    localStorage.setItem('theme', 'dark')
+    render(<ThemeToggle />)
+    expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'true')
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
+  })
+})
