@@ -25,8 +25,8 @@ export default function Calendar({ instructorId, adminMode = false, onCancelled 
           title: eventsById[ed.event_id]?.title || `Event ${ed.event_id}`,
           start: ed.start_time,
           end: ed.end_time,
-          backgroundColor: ed.is_cancelled ? '#9ca3af' : undefined,
-          borderColor: ed.is_cancelled ? '#6b7280' : undefined,
+          backgroundColor: ed.is_cancelled ? '#6b7280' : undefined,
+          borderColor: ed.is_cancelled ? '#4b5563' : undefined,
           textColor: ed.is_cancelled ? '#fff' : undefined,
           extendedProps: {
             eventDateId: ed.id,
