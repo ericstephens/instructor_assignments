@@ -14,12 +14,24 @@ from src.db.config import get_db
 from src.db.models import User, UserRole
 
 # ── Config ────────────────────────────────────────────────────────────────────
-SECRET_KEY = os.getenv("JWT_SECRET_KEY", "change-me-in-production-use-a-long-random-string")
+# No default: a known fallback would let anyone forge tokens. The app checks
+# this at startup via validate_config().
+SECRET_KEY = os.getenv("JWT_SECRET_KEY", "")
+MIN_SECRET_LENGTH = 32
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "480"))  # 8 hours
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/token")
+
+
+def validate_config() -> None:
+    """Fail closed if the JWT signing secret is missing or too short."""
+    if len(SECRET_KEY) < MIN_SECRET_LENGTH:
+        raise RuntimeError(
+            f"JWT_SECRET_KEY must be set to at least {MIN_SECRET_LENGTH} characters "
+            "(e.g. `openssl rand -hex 32`)."
+        )
 
 
 # ── Password helpers ──────────────────────────────────────────────────────────

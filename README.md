@@ -208,7 +208,7 @@ Defaults live in `localENV` and `src/api/requirements.txt`. Override via `TF_VAR
 | ------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------- |
 | `DATABASE_URL`      | `postgresql+psycopg2://postgres:instructor_pass_local@127.0.0.1:5433/instructor_db` | API, Alembic                             |
 | `TEST_DATABASE_URL` | same host, `instructor_test_db`                                                     | pytest                                   |
-| `JWT_SECRET_KEY`    | `dev-jwt-secret-change-in-prod`                                                     | API auth                                 |
+| `JWT_SECRET_KEY`    | none — required, ≥32 chars; `manage.sh` generates one per run if unset              | API auth                                 |
 | `CORS_ORIGINS`      | `http://localhost:5173,http://localhost:3000`                                       | FastAPI CORS                             |
 | `NOTIFY_BACKEND`    | `log`                                                                               | notifications (`log` \| `smtp` \| `ses`) |
 | `NOTIFY_FROM_EMAIL` | `noreply@instructor-system.local`                                                   | SES / SMTP                               |

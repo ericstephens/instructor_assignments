@@ -18,10 +18,9 @@ variable "db_password" {
 }
 
 variable "jwt_secret_key" {
-  description = "JWT signing secret"
+  description = "JWT signing secret (at least 32 characters; no default)"
   type        = string
   sensitive   = true
-  default     = "change-me-in-production"
 }
 
 variable "notify_from_email" {

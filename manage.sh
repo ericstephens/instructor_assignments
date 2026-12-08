@@ -139,7 +139,7 @@ function infra_up {
     cd "$TF_DIR"
     tofu apply -auto-approve \
         -var="db_password=${TF_VAR_db_password:-instructor_pass_local}" \
-        -var="jwt_secret_key=${TF_VAR_jwt_secret_key:-change-me-in-production}"
+        -var="jwt_secret_key=${TF_VAR_jwt_secret_key:-$(openssl rand -hex 32)}"
 }
 
 function infra_down {
@@ -241,6 +241,7 @@ function api_start {
     cd "$PROJECT_ROOT"
     conda run -n instructor_assignments \
         env DATABASE_URL="${DB_URL}" \
+        JWT_SECRET_KEY="${JWT_SECRET_KEY:-$(openssl rand -hex 32)}" \
         uvicorn src.api.main:app --host 0.0.0.0 --port 8000 --reload \
         > "$API_LOG" 2>&1 &
     echo $! > "$API_PID_FILE"

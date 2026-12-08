@@ -10,5 +10,4 @@ export AWS_DEFAULT_REGION=us-east-1
 # Terraform variables (picked up by terraform apply automatically)
 export TF_VAR_aws_region="us-east-1"
 export TF_VAR_db_password="instructor_pass_local"
-export TF_VAR_jwt_secret_key="dev-jwt-secret-change-in-prod"
 export TF_VAR_notify_from_email="noreply@instructor-system.local"

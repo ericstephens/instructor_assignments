@@ -7,12 +7,16 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from .auth import validate_config
+
 from .routers.allocations import router as allocations_router
 from .routers.auth import router as auth_router
 from .routers.event_dates import router as event_dates_router
 from .routers.events import router as events_router
 from .routers.instructors import router as instructors_router
 from .routers.reports import router as reports_router
+
+validate_config()
 
 app = FastAPI(
     title="Instructor Reservation System",
