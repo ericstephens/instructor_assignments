@@ -2,6 +2,11 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ThemeToggle from '../components/ThemeToggle.jsx'
+import html from '../../index.html?raw'
+
+// Runs the real pre-paint script from index.html, which owns the starting-theme logic.
+const initScript = html.match(/<script>([\s\S]*?)<\/script>/)[1]
+const runInitScript = () => new Function(initScript)()
 
 // Recent Node versions expose an undefined global localStorage that shadows jsdom's.
 function memoryStorage() {
@@ -53,6 +58,7 @@ describe('ThemeToggle', () => {
 
   it('restores a saved theme', () => {
     localStorage.setItem('theme', 'dark')
+    runInitScript()
     render(<ThemeToggle />)
     expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'true')
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark')

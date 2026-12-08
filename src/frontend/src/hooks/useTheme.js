@@ -3,15 +3,6 @@ import { useEffect, useState } from 'react'
 const STORAGE_KEY = 'theme'
 
 // Storage can throw (blocked cookies, locked-down Safari); never let that break rendering.
-function readSaved() {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY)
-    return saved === 'light' || saved === 'dark' ? saved : null
-  } catch {
-    return null
-  }
-}
-
 function save(theme) {
   try {
     localStorage.setItem(STORAGE_KEY, theme)
@@ -20,9 +11,10 @@ function save(theme) {
   }
 }
 
+// The starting theme is decided once, before first paint, by the inline script in
+// index.html (saved choice, else OS preference). This hook only reads that result.
 function initialTheme() {
-  return readSaved()
-    ?? (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+  return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'
 }
 
 export default function useTheme() {
