@@ -26,6 +26,7 @@ def list_events(
     date_from: Optional[datetime] = None,
     date_to: Optional[datetime] = None,
     db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
 ):
     q = db.query(Event)
     if catalog_status is not None:
@@ -38,7 +39,7 @@ def list_events(
 
 
 @router.get("/{event_id}", response_model=EventWithDatesResponse)
-def get_event(event_id: int, db: Session = Depends(get_db)):
+def get_event(event_id: int, db: Session = Depends(get_db), _: User = Depends(get_current_user)):
     event = db.query(Event).filter(Event.id == event_id).first()
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")

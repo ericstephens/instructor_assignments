@@ -47,6 +47,7 @@ def list_event_dates(
     date: Optional[datetime] = None,
     instructor_id: Optional[int] = None,
     db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
 ):
     q = db.query(EventDate)
     if event_id is not None:
@@ -59,7 +60,9 @@ def list_event_dates(
 
 
 @router.get("/{event_date_id}", response_model=EventDateWithAllocationsResponse)
-def get_event_date(event_date_id: int, db: Session = Depends(get_db)):
+def get_event_date(
+    event_date_id: int, db: Session = Depends(get_db), _: User = Depends(get_current_user)
+):
     ed = db.query(EventDate).filter(EventDate.id == event_date_id).first()
     if not ed:
         raise HTTPException(status_code=404, detail="EventDate not found")
@@ -141,7 +144,9 @@ def cancel_event_date(event_date_id: int, db: Session = Depends(get_db), _: User
 
 
 @router.get("/{event_date_id}/staffing-status", response_model=StaffingStatusResponse)
-def staffing_status(event_date_id: int, db: Session = Depends(get_db)):
+def staffing_status(
+    event_date_id: int, db: Session = Depends(get_db), _: User = Depends(get_current_user)
+):
     ed = db.query(EventDate).filter(EventDate.id == event_date_id).first()
     if not ed:
         raise HTTPException(status_code=404, detail="EventDate not found")

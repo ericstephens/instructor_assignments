@@ -11,4 +11,4 @@ Source: security review of `main` at `d5469f5` (2026-12-08).
 | B5 | Allocation ownership | V2 allocations IDOR | List needs login. Create/delete: admin can act on any allocation; an instructor only on their own linked `instructor_id`, otherwise 403 (includes self-withdrawal). | B4 | done |
 | B7 | Fail closed on missing JWT secret | hardening | The API refuses to start when `JWT_SECRET_KEY` is unset or shorter than 32 chars. `manage.sh api:start` supplies one. | – | done |
 | B8 | Frontend login | enables B6 | Login screen posts to `/auth/token`. Token is kept in sessionStorage and sent as a Bearer header. A 401 logs the user out. The dashboard is picked from the `/auth/me` role. | – | done |
-| B6 | Lock down reads | data exposure | All GETs on events, event-dates, reports and allocations need login. `/health` and `/auth/token` stay open. | B8 | todo |
+| B6 | Lock down reads | data exposure | All GETs on events, event-dates, reports and allocations need login. `/health` and `/auth/token` stay open. | B8 | done |

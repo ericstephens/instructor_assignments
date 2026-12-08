@@ -10,7 +10,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from src.db.config import get_db
-from src.db.models import Allocation, Event, EventDate, Instructor
+from src.db.models import Allocation, Event, EventDate, Instructor, User
+from ..auth import get_current_user
 from ..schemas import ClassScheduleItem, InstructorHistoryItem
 
 router = APIRouter(prefix="/reports", tags=["reports"])
@@ -22,6 +23,7 @@ def instructor_history(
     date_from: Optional[datetime] = None,
     date_to: Optional[datetime] = None,
     db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
 ):
     inst = db.query(Instructor).filter(Instructor.id == instructor_id).first()
     if not inst:
@@ -62,6 +64,7 @@ def class_schedule(
     date_to: Optional[datetime] = None,
     location: Optional[str] = None,
     db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
 ):
     q = (
         db.query(EventDate, Event)
