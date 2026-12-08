@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ThemeToggle from '../components/ThemeToggle.jsx'
 import html from '../../index.html?raw'
 
@@ -19,18 +19,72 @@ function memoryStorage() {
   }
 }
 
-describe('ThemeToggle', () => {
-  beforeEach(() => {
-    vi.stubGlobal('localStorage', memoryStorage())
-    document.documentElement.removeAttribute('data-theme')
+function throwingStorage() {
+  const boom = () => { throw new DOMException('blocked', 'SecurityError') }
+  return { getItem: boom, setItem: boom, removeItem: boom, clear: boom }
+}
+
+// Explicit, so results never depend on whether jsdom or setupTests provides matchMedia.
+function stubOsPrefersDark(prefersDark) {
+  vi.stubGlobal('matchMedia', query => ({
+    matches: prefersDark && query === '(prefers-color-scheme: dark)',
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+  }))
+}
+
+beforeEach(() => {
+  vi.stubGlobal('localStorage', memoryStorage())
+  stubOsPrefersDark(false)
+  document.documentElement.removeAttribute('data-theme')
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  document.documentElement.removeAttribute('data-theme')
+})
+
+describe('index.html starting-theme script', () => {
+  it('uses light when nothing is saved and the OS prefers light', () => {
+    runInitScript()
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light')
   })
 
-  it('defaults to light and toggles to dark, persisting the choice', async () => {
+  it('follows an OS dark preference when nothing is saved', () => {
+    stubOsPrefersDark(true)
+    runInitScript()
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
+  })
+
+  it('lets a saved choice override the OS preference', () => {
+    stubOsPrefersDark(true)
+    localStorage.setItem('theme', 'light')
+    runInitScript()
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light')
+  })
+
+  it('ignores an invalid saved value', () => {
+    stubOsPrefersDark(true)
+    localStorage.setItem('theme', 'purple')
+    runInitScript()
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
+  })
+
+  it('falls back to the OS preference when storage throws', () => {
+    vi.stubGlobal('localStorage', throwingStorage())
+    stubOsPrefersDark(true)
+    expect(runInitScript).not.toThrow()
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
+  })
+})
+
+describe('ThemeToggle', () => {
+  it('toggles light to dark and persists the choice', async () => {
+    runInitScript()
     render(<ThemeToggle />)
     const toggle = screen.getByRole('switch', { name: /dark mode/i })
-
     expect(toggle).toHaveAttribute('aria-checked', 'false')
-    expect(document.documentElement).toHaveAttribute('data-theme', 'light')
 
     await userEvent.click(toggle)
 
@@ -39,28 +93,37 @@ describe('ThemeToggle', () => {
     expect(localStorage.getItem('theme')).toBe('dark')
   })
 
+  it('toggles back to light and persists that too', async () => {
+    stubOsPrefersDark(true)
+    runInitScript()
+    render(<ThemeToggle />)
+    await userEvent.click(screen.getByRole('switch'))
+
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light')
+    expect(localStorage.getItem('theme')).toBe('light')
+  })
+
+  it('starts from the theme the init script chose', () => {
+    stubOsPrefersDark(true)
+    runInitScript()
+    render(<ThemeToggle />)
+    expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'true')
+  })
+
   it('does not persist the default until the user toggles', () => {
+    stubOsPrefersDark(true)
+    runInitScript()
     render(<ThemeToggle />)
     expect(localStorage.getItem('theme')).toBeNull()
   })
 
   it('still renders and toggles when storage throws', async () => {
-    const boom = () => { throw new DOMException('blocked', 'SecurityError') }
-    vi.stubGlobal('localStorage', { getItem: boom, setItem: boom, removeItem: boom, clear: boom })
-
+    vi.stubGlobal('localStorage', throwingStorage())
     render(<ThemeToggle />)
     const toggle = screen.getByRole('switch')
     await userEvent.click(toggle)
 
     expect(toggle).toHaveAttribute('aria-checked', 'true')
-    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
-  })
-
-  it('restores a saved theme', () => {
-    localStorage.setItem('theme', 'dark')
-    runInitScript()
-    render(<ThemeToggle />)
-    expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'true')
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
   })
 })
