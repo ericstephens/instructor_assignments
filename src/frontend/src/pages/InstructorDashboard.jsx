@@ -2,16 +2,16 @@ import { useEffect, useState } from 'react'
 import Calendar from '../components/Calendar.jsx'
 import { listInstructors } from '../api/instructors.js'
 
-export default function InstructorDashboard() {
+export default function InstructorDashboard({ instructorId } = {}) {
   const [instructors, setInstructors] = useState([])
-  const [selectedId, setSelectedId] = useState('')
+  const [selectedId, setSelectedId] = useState(instructorId ? String(instructorId) : '')
 
   useEffect(() => {
     listInstructors().then(list => {
       setInstructors(list)
-      if (list.length) setSelectedId(String(list[0].id))
+      if (!instructorId && list.length) setSelectedId(String(list[0].id))
     })
-  }, [])
+  }, [instructorId])
 
   return (
     <div>
