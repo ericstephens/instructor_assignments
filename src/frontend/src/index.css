@@ -28,13 +28,6 @@
   --badge-primary-bg: #ede9fe;   --badge-primary-fg: #5b21b6;
   --badge-secondary-bg: #fef3c7; --badge-secondary-fg: #92400e;
   --badge-warn-bg: #fee2e2;      --badge-warn-fg: #991b1b;
-
-  /* FullCalendar */
-  --fc-border-color: var(--border);
-  --fc-page-bg-color: var(--surface);
-  --fc-neutral-bg-color: var(--panel-bg);
-  --fc-today-bg-color: rgba(37, 99, 235, 0.08);
-  --fc-list-event-hover-bg-color: var(--panel-bg);
 }
 
 :root[data-theme="dark"] {
@@ -63,6 +56,12 @@
   --badge-secondary-bg: #78350f; --badge-secondary-fg: #fcd34d;
   --badge-warn-bg: #7f1d1d;      --badge-warn-fg: #fca5a5;
 
+  /* FullCalendar: light mode keeps FullCalendar's own defaults.
+     :root[data-theme] outranks FullCalendar's :root block regardless of load order. */
+  --fc-border-color: var(--border);
+  --fc-page-bg-color: var(--surface);
+  --fc-neutral-bg-color: var(--panel-bg);
+  --fc-list-event-hover-bg-color: var(--panel-bg);
   --fc-today-bg-color: rgba(96, 165, 250, 0.12);
 }
 
