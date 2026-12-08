@@ -6,6 +6,9 @@ Business rules enforced here:
      time windows overlap.
   2. Lead uniqueness: each EventDate may have at most one lead allocation.
   3. ShiftDuration must be 4 or 8 (enforced by Pydantic enum in schemas.py).
+
+Authorization: admins may create/delete any allocation; an instructor only
+their own (via the login's linked instructor_id).
 """
 from __future__ import annotations
 
@@ -17,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from src.db.config import get_db
 from src.db.models import Allocation, EventDate, Instructor, RoleEnum, User
-from ..auth import get_current_user
+from ..auth import ensure_admin_or_self, get_current_user
 from ..notifications import notify_allocation_created, notify_allocation_removed
 from ..schemas import AllocationCreate, AllocationResponse
 
@@ -29,6 +32,7 @@ def list_allocations(
     event_date_id: Optional[int] = None,
     instructor_id: Optional[int] = None,
     db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
 ):
     q = db.query(Allocation)
     if event_date_id is not None:
@@ -42,8 +46,10 @@ def list_allocations(
 def create_allocation(
     payload: AllocationCreate,
     db: Session = Depends(get_db),
-    _: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
+    ensure_admin_or_self(current_user, payload.instructor_id)
+
     # Fetch the target EventDate
     target_ed = db.query(EventDate).filter(EventDate.id == payload.event_date_id).first()
     if not target_ed:
@@ -133,11 +139,12 @@ def create_allocation(
 def delete_allocation(
     allocation_id: int,
     db: Session = Depends(get_db),
-    _: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
     alloc = db.query(Allocation).filter(Allocation.id == allocation_id).first()
     if not alloc:
         raise HTTPException(status_code=404, detail="Allocation not found")
+    ensure_admin_or_self(current_user, alloc.instructor_id)
 
     # Capture before delete for notification
     instructor = db.query(Instructor).filter(Instructor.id == alloc.instructor_id).first()
