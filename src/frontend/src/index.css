@@ -11,7 +11,7 @@
   --th-text: #555555;
   --border: #e0e0e0;
   --border-row: #eeeeee;
-  --input-border: #d1d5db;
+  --input-border: #868e9c; /* 3:1 non-text contrast (WCAG 1.4.11) */
   --input-bg: #ffffff;
   --panel-bg: #f0f4ff;
   --accent: #2563eb;
@@ -41,7 +41,7 @@
   --th-text: #cbd5e1;
   --border: #374151;
   --border-row: #374151;
-  --input-border: #4b5563;
+  --input-border: #7b8494;
   --input-bg: #111827;
   --panel-bg: #273449;
   --accent: #60a5fa;
