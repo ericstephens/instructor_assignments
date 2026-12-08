@@ -26,6 +26,21 @@ from ..schemas import (
 router = APIRouter(prefix="/event-dates", tags=["event-dates"])
 
 
+def _check_student_count(db: Session, event_id: int, registered_students: int) -> None:
+    """Reject counts below zero or above the parent Event's max_students."""
+    if registered_students < 0:
+        raise HTTPException(status_code=422, detail="registered_students cannot be negative")
+    event = db.query(Event).filter(Event.id == event_id).first()
+    if registered_students > event.max_students:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                f"registered_students ({registered_students}) exceeds "
+                f"max_students ({event.max_students}) for this event."
+            ),
+        )
+
+
 @router.get("", response_model=List[EventDateResponse])
 def list_event_dates(
     event_id: Optional[int] = None,
@@ -52,11 +67,14 @@ def get_event_date(event_date_id: int, db: Session = Depends(get_db)):
 
 
 @router.post("", response_model=EventDateResponse, status_code=status.HTTP_201_CREATED)
-def create_event_date(payload: EventDateCreate, db: Session = Depends(get_db)):
+def create_event_date(
+    payload: EventDateCreate, db: Session = Depends(get_db), _: User = Depends(require_admin)
+):
     # Verify event exists
     event = db.query(Event).filter(Event.id == payload.event_id).first()
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
+    _check_student_count(db, payload.event_id, payload.registered_students)
 
     ed = EventDate(**payload.model_dump())
     db.add(ed)
@@ -66,11 +84,19 @@ def create_event_date(payload: EventDateCreate, db: Session = Depends(get_db)):
 
 
 @router.put("/{event_date_id}", response_model=EventDateResponse)
-def update_event_date(event_date_id: int, payload: EventDateUpdate, db: Session = Depends(get_db)):
+def update_event_date(
+    event_date_id: int,
+    payload: EventDateUpdate,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin),
+):
     ed = db.query(EventDate).filter(EventDate.id == event_date_id).first()
     if not ed:
         raise HTTPException(status_code=404, detail="EventDate not found")
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    changes = payload.model_dump(exclude_unset=True)
+    if changes.get("registered_students") is not None:
+        _check_student_count(db, ed.event_id, changes["registered_students"])
+    for field, value in changes.items():
         setattr(ed, field, value)
     db.commit()
     db.refresh(ed)
@@ -158,18 +184,7 @@ def update_student_count(
     if ed.is_cancelled:
         raise HTTPException(status_code=409, detail="Cannot update students on a cancelled EventDate")
 
-    if payload.registered_students < 0:
-        raise HTTPException(status_code=422, detail="registered_students cannot be negative")
-
-    event = db.query(Event).filter(Event.id == ed.event_id).first()
-    if payload.registered_students > event.max_students:
-        raise HTTPException(
-            status_code=409,
-            detail=(
-                f"registered_students ({payload.registered_students}) exceeds "
-                f"max_students ({event.max_students}) for this event."
-            ),
-        )
+    _check_student_count(db, ed.event_id, payload.registered_students)
 
     ed.registered_students = payload.registered_students
     db.commit()
