@@ -9,3 +9,12 @@ export const login = (email, password) =>
     .then(r => r.data)
 
 export const getMe = () => client.get('/auth/me').then(r => r.data)
+
+export const register = (email, password) =>
+  client.post('/auth/register', { email, password }).then(r => r.data)
+
+// Admin: account requests awaiting approval.
+export const listPendingUsers = () =>
+  client.get('/auth/users', { params: { pending: true } }).then(r => r.data)
+export const verifyUser = (id) => client.post(`/auth/users/${id}/verify`).then(r => r.data)
+export const rejectUser = (id) => client.delete(`/auth/users/${id}`)

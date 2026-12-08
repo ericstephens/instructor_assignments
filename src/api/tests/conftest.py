@@ -24,7 +24,7 @@ TEST_DATABASE_URL = os.getenv(
 )
 
 # Fake admin user returned by auth overrides — no DB row needed.
-_FAKE_ADMIN = User(id=9999, email="test-admin@example.com", role=UserRole.ADMIN, is_active=True)
+_FAKE_ADMIN = User(id=9999, email="test-admin@example.com", role=UserRole.ADMIN, is_active=True, is_verified=True)
 
 
 @pytest.fixture(scope="session")
@@ -99,6 +99,7 @@ def make_headers(db_session):
             hashed_password=hash_password("password123"),
             role=UserRole(role),
             is_active=True,
+            is_verified=True,
         )
         if instructor_id is not None:
             user.instructor_id = instructor_id

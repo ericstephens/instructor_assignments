@@ -22,12 +22,16 @@ from src.api.auth import hash_password
 def create_admin(db, email: str, password: str) -> User:
     user = db.query(User).filter(User.email == email).first()
     if user is None:
-        user = User(email=email, hashed_password=hash_password(password), role=UserRole.ADMIN)
+        user = User(
+            email=email, hashed_password=hash_password(password),
+            role=UserRole.ADMIN, is_verified=True,
+        )
         db.add(user)
     else:
         user.role = UserRole.ADMIN
         user.hashed_password = hash_password(password)
         user.is_active = True
+        user.is_verified = True
     db.commit()
     db.refresh(user)
     return user

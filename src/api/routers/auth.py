@@ -3,11 +3,13 @@ Auth router — register, login (token), current user.
 """
 from __future__ import annotations
 
-from typing import Optional
+from datetime import datetime
+from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from src.db.config import get_db
@@ -26,10 +28,22 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 # ── Schemas (local — auth-specific, no need to pollute schemas.py) ────────────
 
 class RegisterRequest(BaseModel):
-    """Self-registration always creates an instructor. Admins are created
-    with `python -m src.api.create_admin`."""
+    """Self-registration always creates an unverified instructor. Admins are
+    created with `python -m src.api.create_admin`."""
     email: EmailStr
-    password: str
+    password: str = Field(min_length=8)
+
+
+class MessageResponse(BaseModel):
+    detail: str
+
+
+# Same answer whether or not the email matched, so /register cannot be used
+# to discover which addresses exist.
+REGISTER_ACK = (
+    "If this email belongs to an instructor, an account request has been "
+    "sent to an administrator for approval."
+)
 
 
 class TokenResponse(BaseModel):
@@ -42,7 +56,9 @@ class UserResponse(BaseModel):
     email: str
     role: UserRole
     is_active: bool
+    is_verified: bool
     instructor_id: Optional[int] = None
+    created_at: Optional[datetime] = None
 
     model_config = {"from_attributes": True}
 
@@ -53,19 +69,20 @@ class UserLinkRequest(BaseModel):
 
 # ── Endpoints ─────────────────────────────────────────────────────────────────
 
-@router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+def _find_by_email(db: Session, model, email: str):
+    return db.query(model).filter(func.lower(model.email) == email.lower()).first()
+
+
+@router.post("/register", response_model=MessageResponse, status_code=status.HTTP_202_ACCEPTED)
 def register(payload: RegisterRequest, db: Session = Depends(get_db)):
-    if db.query(User).filter(User.email == payload.email).first():
-        raise HTTPException(status_code=409, detail="Email already registered")
-    user = User(
-        email=payload.email,
-        hashed_password=hash_password(payload.password),
-        role=UserRole.INSTRUCTOR,
-    )
-    db.add(user)
-    db.commit()
-    db.refresh(user)
-    return user
+    """Request an account. Only emails of existing instructors get one, and it
+    stays unverified until an admin approves it."""
+    hashed = hash_password(payload.password)  # always hash: keeps timing uniform
+    instructor = _find_by_email(db, Instructor, payload.email)
+    if instructor is not None and _find_by_email(db, User, payload.email) is None:
+        db.add(User(email=instructor.email, hashed_password=hashed, role=UserRole.INSTRUCTOR))
+        db.commit()
+    return MessageResponse(detail=REGISTER_ACK)
 
 
 @router.post("/token", response_model=TokenResponse)
@@ -82,6 +99,8 @@ def login(
         )
     if not user.is_active:
         raise HTTPException(status_code=403, detail="Account is inactive")
+    if not user.is_verified:
+        raise HTTPException(status_code=403, detail="Account is pending administrator approval")
     token = create_access_token({"sub": user.email, "role": user.role.value})
     return TokenResponse(access_token=token)
 
@@ -115,3 +134,48 @@ def link_user_instructor(
     db.commit()
     db.refresh(user)
     return user
+
+
+@router.get("/users", response_model=List[UserResponse])
+def list_users(
+    pending: Optional[bool] = None,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin),
+):
+    """Admin only. pending=true lists accounts awaiting approval."""
+    q = db.query(User)
+    if pending is not None:
+        q = q.filter(User.is_verified.is_(not pending))
+    return q.order_by(User.created_at).all()
+
+
+@router.post("/users/{user_id}/verify", response_model=UserResponse)
+def verify_user(user_id: int, db: Session = Depends(get_db), _: User = Depends(require_admin)):
+    """Admin only: approve an account and link it to the instructor with the
+    same email, if it is not linked already."""
+    user = db.get(User, user_id)
+    if user is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    user.is_verified = True
+    if user.instructor_id is None:
+        instructor = _find_by_email(db, Instructor, user.email)
+        if instructor is not None and not db.query(User).filter(
+            User.instructor_id == instructor.id
+        ).first():
+            user.instructor_id = instructor.id
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+@router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+def reject_user(user_id: int, db: Session = Depends(get_db), _: User = Depends(require_admin)):
+    """Admin only: reject (delete) an account request. Verified accounts are
+    not deleted here; deactivate them instead."""
+    user = db.get(User, user_id)
+    if user is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    if user.is_verified:
+        raise HTTPException(status_code=409, detail="Only pending accounts can be rejected")
+    db.delete(user)
+    db.commit()

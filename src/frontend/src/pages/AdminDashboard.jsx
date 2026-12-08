@@ -5,12 +5,14 @@ import AllocationForm from '../components/AllocationForm.jsx'
 import Calendar from '../components/Calendar.jsx'
 import ImportForm from '../components/ImportForm.jsx'
 import ReportsPanel from '../components/ReportsPanel.jsx'
+import PendingAccounts from '../components/PendingAccounts.jsx'
 
 const ADMIN_TABS = [
   { id: 'schedule', label: 'Schedule' },
   { id: 'assign', label: 'Assign' },
   { id: 'import', label: 'Import' },
   { id: 'reports', label: 'Reports' },
+  { id: 'accounts', label: 'Accounts' },
 ]
 
 export default function AdminDashboard() {
@@ -54,6 +56,10 @@ export default function AdminDashboard() {
 
       {tab === 'reports' && (
         <ReportsPanel />
+      )}
+
+      {tab === 'accounts' && (
+        <PendingAccounts />
       )}
     </div>
   )

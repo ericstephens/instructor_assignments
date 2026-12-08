@@ -87,9 +87,9 @@ def test_link_conflict_and_missing(real_client, make_headers, db_session):
                              json={"instructor_id": None}, headers=admin).status_code == 404
 
 
-def test_register_does_not_auto_link(real_client, db_session):
-    inst = _instructor(db_session, "victim@example.com")
+def test_register_does_not_link_before_approval(real_client, db_session):
+    _instructor(db_session, "victim@example.com")
     r = real_client.post("/auth/register", json={"email": "victim@example.com", "password": "password123"})
-    assert r.status_code == 201
-    assert r.json()["instructor_id"] is None
-    assert inst.id is not None
+    assert r.status_code == 202
+    user = db_session.query(User).filter(User.email == "victim@example.com").one()
+    assert user.instructor_id is None and user.is_verified is False

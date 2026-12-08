@@ -125,6 +125,9 @@ class User(Base):
     hashed_password = Column(String, nullable=False)
     role = Column(Enum(UserRole), nullable=False, default=UserRole.INSTRUCTOR)
     is_active = Column(Boolean, default=True, nullable=False)
+    # Set by an admin after checking the account request. Unverified users
+    # cannot log in.
+    is_verified = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime, default=_utcnow)
     # The instructor this login acts as. Null for admins with no teaching
     # record and for users an admin has not linked yet.

@@ -72,7 +72,7 @@ def get_current_user(
         raise credentials_exc
 
     user = db.query(User).filter(User.email == email).first()
-    if user is None or not user.is_active:
+    if user is None or not user.is_active or not user.is_verified:
         raise credentials_exc
     return user
 
