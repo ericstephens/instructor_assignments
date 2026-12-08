@@ -66,6 +66,12 @@ def _register(client, email, password="password123", role="instructor"):
     return client.post("/auth/register", json={"email": email, "password": password, "role": role})
 
 
+def _make_admin(session, email, password="password123"):
+    """Admins cannot self-register; create one the way the CLI does."""
+    from src.api.create_admin import create_admin
+    return create_admin(session, email, password)
+
+
 def _token(client, email, password="password123"):
     return client.post("/auth/token", data={"username": email, "password": password})
 
@@ -89,10 +95,33 @@ def test_register_creates_instructor(raw_client):
     assert data["is_active"] is True
 
 
-def test_register_creates_admin(raw_client):
+def test_register_ignores_role_admin(raw_client):
     r = _register(raw_client, "admin1@example.com", role="admin")
     assert r.status_code == 201
-    assert r.json()["role"] == "admin"
+    assert r.json()["role"] == "instructor"
+
+
+def test_register_as_admin_cannot_use_admin_endpoints(raw_client):
+    _register(raw_client, "wannabe@example.com", role="admin")
+    headers = _auth_headers(raw_client, "wannabe@example.com")
+    payload = {
+        "title": "Escalation Attempt",
+        "duration": 1,
+        "min_primary_instructors": 1,
+        "min_secondary_instructors": 0,
+        "max_students": 10,
+        "location": "Room E",
+    }
+    r = raw_client.post("/events", json=payload, headers=headers)
+    assert r.status_code == 403
+
+
+def test_create_admin_promotes_existing_user(raw_client, auth_session):
+    _register(raw_client, "promote@example.com")
+    user = _make_admin(auth_session, "promote@example.com", "newpassword1")
+    assert user.role.value == "admin"
+    headers = _auth_headers(raw_client, "promote@example.com", "newpassword1")
+    assert raw_client.get("/auth/me", headers=headers).json()["role"] == "admin"
 
 
 def test_register_duplicate_email_409(raw_client):
@@ -179,8 +208,8 @@ def test_create_event_instructor_forbidden(raw_client):
     assert r.status_code == 403
 
 
-def test_create_event_admin_succeeds(raw_client):
-    _register(raw_client, "admin2@example.com", role="admin")
+def test_create_event_admin_succeeds(raw_client, auth_session):
+    _make_admin(auth_session, "admin2@example.com")
     headers = _auth_headers(raw_client, "admin2@example.com")
     payload = {
         "title": "Admin Event",

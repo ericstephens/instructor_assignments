@@ -23,9 +23,10 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 # ── Schemas (local — auth-specific, no need to pollute schemas.py) ────────────
 
 class RegisterRequest(BaseModel):
+    """Self-registration always creates an instructor. Admins are created
+    with `python -m src.api.create_admin`."""
     email: EmailStr
     password: str
-    role: UserRole = UserRole.INSTRUCTOR
 
 
 class TokenResponse(BaseModel):
@@ -51,7 +52,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     user = User(
         email=payload.email,
         hashed_password=hash_password(payload.password),
-        role=payload.role,
+        role=UserRole.INSTRUCTOR,
     )
     db.add(user)
     db.commit()
