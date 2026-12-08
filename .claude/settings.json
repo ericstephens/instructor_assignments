@@ -11,9 +11,7 @@
       "Bash(git rm:*)",
       "Bash(./manage.sh db:status)",
       "Bash(./manage.sh db:start)",
-      "Bash(podman exec:*)",
-      "Edit(src/frontend/**)",
-      "Write(src/frontend/**)"
+      "Bash(podman exec:*)"
     ]
   }
 }
