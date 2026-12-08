@@ -34,6 +34,23 @@ describe('ThemeToggle', () => {
     expect(localStorage.getItem('theme')).toBe('dark')
   })
 
+  it('does not persist the default until the user toggles', () => {
+    render(<ThemeToggle />)
+    expect(localStorage.getItem('theme')).toBeNull()
+  })
+
+  it('still renders and toggles when storage throws', async () => {
+    const boom = () => { throw new DOMException('blocked', 'SecurityError') }
+    vi.stubGlobal('localStorage', { getItem: boom, setItem: boom, removeItem: boom, clear: boom })
+
+    render(<ThemeToggle />)
+    const toggle = screen.getByRole('switch')
+    await userEvent.click(toggle)
+
+    expect(toggle).toHaveAttribute('aria-checked', 'true')
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
+  })
+
   it('restores a saved theme', () => {
     localStorage.setItem('theme', 'dark')
     render(<ThemeToggle />)
