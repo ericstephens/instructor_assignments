@@ -72,3 +72,14 @@ def require_admin(current_user: User = Depends(get_current_user)) -> User:
             detail="Admin access required",
         )
     return current_user
+
+
+def ensure_admin_or_self(current_user: User, instructor_id: int) -> None:
+    """Allow admins, or an instructor acting on their own linked record."""
+    if current_user.role == UserRole.ADMIN:
+        return
+    if current_user.instructor_id is None or current_user.instructor_id != instructor_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You can only act on your own instructor record",
+        )
