@@ -5,6 +5,9 @@ from __future__ import annotations
 
 import os
 
+# Must be set before the app (and src.api.auth) is imported.
+os.environ.setdefault("JWT_SECRET_KEY", "test-secret-" + "x" * 52)
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -13,7 +16,7 @@ from sqlalchemy.orm import sessionmaker
 from src.db.config import Base, get_db
 from src.db.models import User, UserRole
 from src.api.main import app
-from src.api.auth import get_current_user, require_admin
+from src.api.auth import create_access_token, get_current_user, hash_password, require_admin
 
 TEST_DATABASE_URL = os.getenv(
     "TEST_DATABASE_URL",
@@ -67,3 +70,41 @@ def client(db_session):
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
+
+
+@pytest.fixture(scope="function")
+def real_client(db_session):
+    """TestClient with real auth — only get_db is overridden."""
+    def override_get_db():
+        try:
+            yield db_session
+        finally:
+            pass
+
+    app.dependency_overrides[get_db] = override_get_db
+    with TestClient(app) as c:
+        yield c
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture(scope="function")
+def make_headers(db_session):
+    """Factory: create a real User row and return Bearer headers for it."""
+    counter = {"n": 0}
+
+    def _make(role="instructor", instructor_id=None, email=None):
+        counter["n"] += 1
+        user = User(
+            email=email or f"{role}{counter['n']}@authtest.example.com",
+            hashed_password=hash_password("password123"),
+            role=UserRole(role),
+            is_active=True,
+        )
+        if instructor_id is not None:
+            user.instructor_id = instructor_id
+        db_session.add(user)
+        db_session.flush()
+        token = create_access_token({"sub": user.email, "role": user.role.value})
+        return {"Authorization": f"Bearer {token}"}
+
+    return _make

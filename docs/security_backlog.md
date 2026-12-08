@@ -1,0 +1,14 @@
+# Security Backlog
+
+Source: security review of `main` at `d5469f5` (2026-12-08).
+
+| ID | Title | Closes | Acceptance criteria | Depends on | Status |
+|----|-------|--------|---------------------|------------|--------|
+| B1 | Register cannot set role | V1 admin self-registration | `/auth/register` ignores `role`; new users are always `instructor`. Admins are created only via `python -m src.api.create_admin`. A self-registered user gets 403 on admin endpoints. | – | todo |
+| B4 | User-to-instructor link | prerequisite for V2 | `users.instructor_id` nullable unique FK (ON DELETE SET NULL). Migration 004 backfills it by case-insensitive email match. Register links it by email. | – | todo |
+| B2 | Instructors router auth | V3 unauthenticated PII and edits | Writes need admin. Reads need login. Anonymous → 401, instructor write → 403. | – | todo |
+| B3 | Event-dates create/update auth | V4 unauthenticated schedule edits | POST/PUT need admin. PUT enforces the `registered_students` bounds (0..`max_students`). | – | todo |
+| B5 | Allocation ownership | V2 allocations IDOR | List needs login. Create/delete: admin can act on any allocation; an instructor only on their own linked `instructor_id`, otherwise 403. | B4 | todo |
+| B7 | Fail closed on missing JWT secret | hardening | The API refuses to start when `JWT_SECRET_KEY` is unset or shorter than 32 chars. `manage.sh api:start` supplies one. | – | todo |
+| B8 | Frontend login | enables B6 | Login screen posts to `/auth/token`. Token is kept in sessionStorage and sent as a Bearer header. A 401 logs the user out. The dashboard is picked from the `/auth/me` role. | – | todo |
+| B6 | Lock down reads | data exposure | All GETs on events, event-dates, reports and allocations need login. `/health` and `/auth/token` stay open. | B8 | todo |
